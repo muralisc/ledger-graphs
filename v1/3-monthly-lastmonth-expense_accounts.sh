@@ -135,7 +135,7 @@ echo "Creating $FOLDER/graph3_lastmonth.png"
   set timefmt '%Y-%m-%d'
   set xrange [*:'$CURRENT_MONTH_START']
   set yrange [$min_exp:$max_exp]
-  set y2range [-5000:6000]
+  set y2range [-5000:7000]
   set grid ytics
 
   set ylabel "Cost of Expense::SubItems"
