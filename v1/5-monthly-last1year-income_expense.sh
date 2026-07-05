@@ -37,7 +37,7 @@ for cdate in $(dateseq $START_TIME 1mo $CURRENT_MONTH_START); do
       -X GBP \
       -jsn reg \
       --plot-amount-format="$cdate %(abs(quantity(scrub(floor(display_amount))))) %(quantity(floor(display_amount*30)))\n" \
-      '^Expe' "$@" >> graph5_yearly_expense-parallel.tmp &
+      '^Expenses' and not '^Expenses:Taxes' "$@" >> graph5_yearly_expense-parallel.tmp &
 done
 wait
 sort graph5_yearly_income-parallel.tmp > graph5_yearly_income.tmp
