@@ -31,7 +31,7 @@ fi
 
 CURRENCY=GBP
 yearly_expenses_gbp=${YEARLY_EXPENSES_GBP}
-targe_amt=$((2*25*yearly_expenses_gbp))
+targe_amt=$((30*yearly_expenses_gbp))
 financialInd=$((25*yearly_expenses_gbp))
 lean_FI=$((17*yearly_expenses_gbp))
 half_FI=$((12*yearly_expenses_gbp))

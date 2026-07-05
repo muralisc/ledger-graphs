@@ -20,6 +20,8 @@ fi
 
 pushd $FOLDER
 
+cat /dev/null > graph2_monthly_income-parallel.txt
+cat /dev/null > graph2_monthly_expense-parallel.txt
 cat /dev/null > graph2_monthly_income.txt
 cat /dev/null > graph2_monthly_expense.txt
 CURRENT_MONTH_START=$(date -d "$ledger_run_date" +"%Y-%m-01")
