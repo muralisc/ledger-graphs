@@ -89,13 +89,23 @@ for b in "${buckets[@]}"; do header+="\t${b#Buckets:}"; done
 rm graph6_buckets-parallel.tmp
 
 # Legend titles carry the latest value, e.g. "Emergency (24,873)"
+# Each bucket gets its own point shape and dash pattern as well as colour,
+# so lines stay distinguishable without relying on colour (colour-blind safe).
 last_row=$(tail -1 graph6_buckets.tmp)
+point_types=(7 5 9 11 13 15 6 4 8 10 12 14 1 2 3)   # filled shapes first, then open, then + x *
+dash_types=(1 2 4 5 3)
 plot_cmd=""
-for i in "${!buckets[@]}"; do
+# Plot (and so list in the legend) in descending order of latest value.
+# Colours/shapes/dashes stay keyed to the bucket's alphabetical index, so a bucket
+# keeps the same look when the order changes.
+mapfile -t order < <(for i in "${!buckets[@]}"; do
+    echo -e "$i\t$(echo "$last_row" | cut -f$((i + 2)))"
+done | sort -t$'\t' -k2,2nr -k1,1n | cut -f1)
+for i in "${order[@]}"; do
     col=$((i + 2))
     name=${buckets[$i]#Buckets:}
     latest=$(echo "$last_row" | cut -f"$col" | sed ':a;s/\B[0-9]\{3\}\b/,&/;ta')
-    plot_cmd+="\"graph6_buckets.tmp\" using 1:$col with linespoints lw 2 pt 7 title \"$name ($latest)\", "
+    plot_cmd+="\"graph6_buckets.tmp\" using 1:$col with linespoints lt $((i + 1)) lw 2 ps 1.8 pt ${point_types[i % ${#point_types[@]}]} dt ${dash_types[i % ${#dash_types[@]}]} title \"$name ($latest)\", "
 done
 plot_cmd=${plot_cmd%, }
 
