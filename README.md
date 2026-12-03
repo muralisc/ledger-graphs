@@ -177,3 +177,7 @@ bash tests/create_golden.sh
 The test suite runs scripts 1–5 against `tests/test.ledger` (10 years of synthetic GBP data with multi-currency entries) and script 6 against `tests/test_buckets.ledger` (bucket rules and earmarks layered over `test.ledger`). It diffs the intermediate `.tmp`/`.txt` data files against committed golden files in `tests/golden/script{1..6}/`. PNGs are checked for existence only. 78 assertions total. The runner uses an empty `HOME` and clears `BC_ENV_ARGS`, so `~/.ledgerrc` and shell settings cannot leak into results.
 
 See `tests/CLAUDE.md` for full design notes, known gaps, and the test data schema.
+
+## Future: V2
+
+Vega-Lite (interactive HTML + PNG from one spec) is the preferred direction; see [`docs/v2-options.md`](docs/v2-options.md). Nothing is implemented yet.
