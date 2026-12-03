@@ -22,6 +22,7 @@ TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 V1_DIR="$(dirname "$TESTS_DIR")/v1"
 TEST_LEDGER="$TESTS_DIR/test.ledger"
 TEST_PRICEDB="$TESTS_DIR/test.pricedb"
+TEST_BUCKETS_LEDGER="$TESTS_DIR/test_buckets.ledger"
 GOLDEN_DIR="$TESTS_DIR/golden"
 WORK_DIR=$(mktemp -d)
 cleanup() {
@@ -32,6 +33,17 @@ cleanup() {
     fi
 }
 trap cleanup EXIT
+
+# Hermetic run: ledger reads ~/.ledgerrc before anything else, and options
+# there (e.g. --price-db pointing at a real price database) override the
+# LEDGER_PRICE_DB the scripts export. LEDGER_INIT_FILE is not honoured, so use
+# an empty HOME instead.
+export HOME="$WORK_DIR/home"
+mkdir -p "$HOME"
+unset LEDGER_FILE LEDGER_PRICE_DB
+# BC_ENV_ARGS names files bc loads at startup; a missing one makes bc exit,
+# which silently empties script 1's projection files.
+unset BC_ENV_ARGS
 
 # Fixed reference date — must match the test.ledger window.
 # Regenerate golden files (create_golden.sh) after changing this.
@@ -229,6 +241,28 @@ run_script5() {
     check_exists "script5/graph5_yearly_inc_exp.png" "$folder/graph5_yearly_inc_exp.png"
 }
 
+# ── Script 6 ─────────────────────────────────────────────────────────────────
+
+run_script6() {
+    local folder="$WORK_DIR/s6" log="$WORK_DIR/s6.log"
+    echo "── script 6: monthly bucket values ─────────────────────────────────────"
+    run_and_check \
+        "6-monthly-last1year-buckets.sh" \
+        "$folder" "$log" \
+        "$TEST_BUCKETS_LEDGER" "$TEST_PRICEDB" "$folder"
+
+    local data_files=(
+        graph6_buckets.tmp
+        ledger_run_date.txt
+    )
+    for f in "${data_files[@]}"; do
+        if check_exists "script6/$f" "$folder/$f"; then
+            compare_or_update "script6/$f" "$folder/$f" "$GOLDEN_DIR/script6/$f"
+        fi
+    done
+    check_exists "script6/graph6_buckets.png" "$folder/graph6_buckets.png"
+}
+
 # ── Main ─────────────────────────────────────────────────────────────────────
 
 echo "LEDGER_TEST_DATE=$LEDGER_TEST_DATE"
@@ -239,6 +273,7 @@ run_script2; echo ""
 run_script3; echo ""
 run_script4; echo ""
 run_script5; echo ""
+run_script6; echo ""
 
 echo "────────────────────────────────────────────────────────────────────────────"
 if $UPDATE_GOLDEN; then

@@ -2,7 +2,7 @@
 
 ## What this tests
 
-Five gnuplot/ledger shell scripts in `../v1/` that generate financial graphs:
+Six gnuplot/ledger shell scripts in `../v1/` that generate financial graphs:
 
 | Script | What it produces |
 |--------|-----------------|
@@ -11,6 +11,7 @@ Five gnuplot/ledger shell scripts in `../v1/` that generate financial graphs:
 | `3-monthly-lastmonth-expense_accounts.sh` | Monthly expense sub-account breakdown (13-month window) |
 | `4-daily-lastmonth-expense.sh` | Daily expense time series (all history) |
 | `5-monthly-last1year-income_expense.sh` | Rolling 12-month income/expense |
+| `6-monthly-last1year-buckets.sh` | Monthly GBP value of each `Buckets:<name>` account |
 
 All scripts take `LEDGER_FILE`, optional `LEDGER_PRICE_DB`, and `FOLDER` (output dir)
 as positional arguments. `FOLDER` was moved outside the scripts specifically to enable
@@ -26,7 +27,7 @@ bash tests/run_tests.sh
 bash tests/create_golden.sh
 ```
 
-`run_tests.sh` exits non-zero on any failure. 74 assertions total across 5 scripts.
+`run_tests.sh` exits non-zero on any failure. 78 assertions total across 6 scripts.
 
 ## Key design decisions
 
@@ -67,6 +68,28 @@ Characteristics:
 
 Exchange rates fixed in `test.pricedb` (simplified round numbers):
 - `INR 0.01 GBP`, `USD 0.80 GBP`
+
+### Bucket fixture (`test_buckets.ledger`)
+Script 6 needs `Buckets:*` accounts, which `test.ledger` doesn't have. Rather than
+regenerate `test.ledger` (the generator dates everything relative to today, which
+would shift every golden file), `test_buckets.ledger` is a small hand-written
+wrapper: bucket mirror rules, then `include test.ledger`, then three earmarks.
+Rules must come before the include because ledger only applies automated
+transactions to postings parsed after them.
+
+Script 6's golden files were created directly (at the time, scripts 1, 2 and 5
+were failing for the environment reasons below, so `create_golden.sh` would have
+saved broken output). They match a clean `create_golden.sh` run.
+
+### Hermetic environment
+`run_tests.sh` isolates the scripts from the developer's shell:
+- `HOME` is an empty temp dir. Ledger reads `~/.ledgerrc` first, and an explicit
+  `--price-db` there overrides the `LEDGER_PRICE_DB` the scripts export, so tests
+  silently converted with a real price database. (`LEDGER_INIT_FILE` is not
+  honoured by ledger, hence the HOME override.)
+- `LEDGER_FILE`, `LEDGER_PRICE_DB` and `BC_ENV_ARGS` are unset. A `BC_ENV_ARGS`
+  pointing at a missing file makes `bc` exit, which silently empties script 1's
+  projection files.
 
 ### Script 1 parameterisation
 Script 1 hardcoded personal career milestone dates (Cisco→Meta job change) and a
@@ -123,4 +146,6 @@ tests/
     script3/                 ← 18 .txt files (8 categories × raw + moving avg, plus totals)
     script4/                 ← 1 .tmp file
     script5/                 ← 2 .tmp files + ledger_run_date.txt
+    script6/                 ← graph6_buckets.tmp + ledger_run_date.txt (created directly, see above)
+  test_buckets.ledger        ← hand-written: bucket rules + include test.ledger + earmarks (script 6)
 ```

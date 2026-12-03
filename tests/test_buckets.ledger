@@ -1,0 +1,31 @@
+; Bucket fixture for script 6 (6-monthly-last1year-buckets.sh).
+; Mirror rules assign every asset in test.ledger to a bucket; earmarks then
+; move value between buckets. Hand-written: rules must precede `include`
+; because ledger only applies automated transactions to later postings.
+
+account Buckets:Unallocated
+account Buckets:Emergency
+account Buckets:Holiday
+account Buckets:Investments
+
+= /^Assets:Investments/
+    (Buckets:Investments)                1
+
+= /^Assets/ and not /^Assets:Investments/
+    (Buckets:Unallocated)                1
+
+include test.ledger
+
+2025-09-01 * "Earmark: Emergency fund"
+    [Buckets:Emergency]                  6000 GBP
+    [Buckets:Emergency]                100000 INR
+    [Buckets:Unallocated]               -6000 GBP
+    [Buckets:Unallocated]             -100000 INR
+
+2026-01-01 * "Earmark: Holiday"
+    [Buckets:Holiday]                     500 GBP
+    [Buckets:Unallocated]
+
+2026-04-01 * "Earmark: Holiday"
+    [Buckets:Holiday]                     500 GBP
+    [Buckets:Unallocated]

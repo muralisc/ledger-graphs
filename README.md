@@ -28,6 +28,10 @@ Shell scripts that query [Ledger CLI](https://ledger-cli.org/) and render person
 
 ![Rolling 12-month income and expense](docs/screenshots/graph5_yearly_inc_exp.png)
 
+### Script 6 — Bucket values (12 months)
+
+![Bucket values](docs/screenshots/graph6_buckets.png)
+
 ---
 
 ## Scripts
@@ -45,6 +49,7 @@ All scripts live in `v1/`. File-naming convention:
 | `3-monthly-lastmonth-expense_accounts.sh` | Expense sub-accounts with moving averages (`graph3_lastmonth.png`) | Last 13 months |
 | `4-daily-lastmonth-expense.sh` | Daily expenses for the current/last month (`graph4_daily_lastmonth_expense.png`) | Last month |
 | `5-monthly-last1year-income_expense.sh` | Rolling 12-month income & expense (`graph5_yearly_inc_exp.png`) | Last 12 months |
+| `6-monthly-last1year-buckets.sh` | GBP value of each `Buckets:<name>` account, log scale (`graph6_buckets.png`) | Last 12 months |
 
 `v1/lib.sh` is sourced by script 1 and provides shared functions: `ledger_b` (balance query), `net_yearly`, `projection`, and `get_past12_mothly_avg_savings`.
 
@@ -133,6 +138,17 @@ bash v1/5-monthly-last1year-income_expense.sh \
 
 Produces `graph5_yearly_inc_exp.png`. Each data point is the sum over the preceding 12 months, giving a smoothed rolling view.
 
+### Script 6 — Bucket values
+
+```bash
+bash v1/6-monthly-last1year-buckets.sh \
+  <LEDGER_FILE> \
+  <LEDGER_PRICE_DB> \
+  <OUTPUT_FOLDER>
+```
+
+Produces `graph6_buckets.png`: the GBP value of every top-level `Buckets:<name>` account at the start of each month, on a log scale so small and large buckets are both readable. The legend shows each bucket's latest value. It expects a journal where automated "mirror" transactions assign every asset to a bucket (see `tests/test_buckets.ledger` for a minimal example). Bucket names are discovered from the journal, and sub-buckets roll up into their parent. Commodities with no GBP price on a given month are left out of that month's value and listed on stderr.
+
 ---
 
 ## Environment variables
@@ -140,7 +156,7 @@ Produces `graph5_yearly_inc_exp.png`. Each data point is the sum over the preced
 | Variable | Used by | Purpose |
 |----------|---------|---------|
 | `LEDGER_FILE` | all | Path to the ledger journal file |
-| `LEDGER_PRICE_DB` | 1, 2, 3, 5 | Path to the price database |
+| `LEDGER_PRICE_DB` | 1, 2, 3, 5, 6 | Path to the price database |
 | `LEDGER_TEST_DATE` | all | Pin "today" for deterministic output (testing) |
 | `LEDGER_TERM` | all | gnuplot terminal string (default: `pngcairo`) |
 
@@ -158,6 +174,6 @@ bash tests/run_tests.sh
 bash tests/create_golden.sh
 ```
 
-The test suite runs all five scripts against `tests/test.ledger` (10 years of synthetic GBP data with multi-currency entries) and diffs the intermediate `.tmp`/`.txt` data files against committed golden files in `tests/golden/script{1..5}/`. PNGs are checked for existence only. 74 assertions total.
+The test suite runs scripts 1–5 against `tests/test.ledger` (10 years of synthetic GBP data with multi-currency entries) and script 6 against `tests/test_buckets.ledger` (bucket rules and earmarks layered over `test.ledger`). It diffs the intermediate `.tmp`/`.txt` data files against committed golden files in `tests/golden/script{1..6}/`. PNGs are checked for existence only. 78 assertions total. The runner uses an empty `HOME` and clears `BC_ENV_ARGS`, so `~/.ledgerrc` and shell settings cannot leak into results.
 
 See `tests/CLAUDE.md` for full design notes, known gaps, and the test data schema.
