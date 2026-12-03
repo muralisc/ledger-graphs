@@ -1,6 +1,6 @@
 #!/bin/bash
 # Value of each bucket (Buckets:<name>, depth 2) in GBP at the start of each
-# month over the last year.
+# month over the last year, plus today.
 #
 # Expects a journal where every asset is assigned to a top-level
 # `Buckets:<name>` account (e.g. via automated "mirror" transactions).
@@ -42,11 +42,20 @@ fi
 # left out of that month's value and reported on stderr.
 cat /dev/null > graph6_buckets-parallel.tmp
 cat /dev/null > graph6_unpriced-parallel.tmp
-for cdate in $(dateseq "$START_TIME" 1mo "$CURRENT_MONTH_START"); do
+# Sample points: the 1st of each month (value at the start of that day), plus
+# the run date itself when it isn't a month start, so the latest point uses the
+# newest prices. Each entry is "label end" where --end is exclusive.
+points=()
+for cdate in $(dateseq "$START_TIME" 1mo "$CURRENT_MONTH_START"); do points+=("$cdate $cdate"); done
+if [[ "$ledger_run_date" != "$CURRENT_MONTH_START" ]]; then
+    points+=("$ledger_run_date $(date -d "$ledger_run_date +1 day" +%Y-%m-%d)")
+fi
+for point in "${points[@]}"; do
+    read -r cdate end_date <<< "$point"
     ledger -f "$LEDGER_FILE" "${PRICE_DB_OPT[@]}" \
         bal '^Buckets:' \
         -X GBP \
-        --end "$cdate" \
+        --end "$end_date" \
         --depth 2 \
         --flat \
         --no-total \
@@ -105,7 +114,11 @@ for i in "${order[@]}"; do
     col=$((i + 2))
     name=${buckets[$i]#Buckets:}
     latest=$(echo "$last_row" | cut -f"$col" | sed ':a;s/\B[0-9]\{3\}\b/,&/;ta')
-    plot_cmd+="\"graph6_buckets.tmp\" using 1:$col with linespoints lt $((i + 1)) lw 2 ps 1.8 pt ${point_types[i % ${#point_types[@]}]} dt ${dash_types[i % ${#dash_types[@]}]} title \"$name ($latest)\", "
+    # The first series carries the x tick labels: one per month start (the
+    # extra "today" point gets no label, so it can't collide with the 1st).
+    xtic=""
+    [[ -z "$plot_cmd" ]] && xtic=':xtic(substr(strcol(1),9,10) eq "01" ? strftime("%d/%m/%Y-%b", timecolumn(1)) : "")'
+    plot_cmd+="\"graph6_buckets.tmp\" using 1:$col$xtic with linespoints lt $((i + 1)) lw 2 ps 1.8 pt ${point_types[i % ${#point_types[@]}]} dt ${dash_types[i % ${#dash_types[@]}]} title \"$name ($latest)\", "
 done
 plot_cmd=${plot_cmd%, }
 
